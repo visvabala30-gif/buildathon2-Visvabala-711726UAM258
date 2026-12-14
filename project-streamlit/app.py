@@ -12,48 +12,100 @@ import streamlit as st
 
 # ---------- 1. Page setup ----------
 # TODO: your app's name and an emoji
-st.set_page_config(page_title="My Project", page_icon="🚀")
+st.set_page_config(page_title="Quizzy tasks", page_icon="🚀")
 
 
-# ---------- 2. Memory (session_state) ----------
-# Everything your app must REMEMBER between clicks goes here.
-# (Remember: every click reruns this whole file from the top.)
-# TODO: add what your app needs, e.g. st.session_state.score = 0
-if "entries" not in st.session_state:
-    st.session_state.entries = []
+import streamlit as st
+
+QUESTIONS = [
+    {
+        "prompt": "Which planet is known as the Red Planet?",
+        "choices": ["Venus", "Mars", "Jupiter", "Mercury"],
+        "answer": "Mars",
+    },
+    {
+        "prompt": "What is 7 × 8?",
+        "choices": ["48", "54", "56", "64"],
+        "answer": "56",
+    },
+    {
+        "prompt": "Which ocean is the largest?",
+        "choices": ["Atlantic", "Indian", "Arctic", "Pacific"],
+        "answer": "Pacific",
+    },
+    {
+        "prompt":"which continent is the largest?",
+        "choices":["INDIA","ASIA","Africa","Australia"],
+        "answer":"ASIA",
+    }
+]
+
+# Remember the quiz progress between reruns.
+state = st.session_state
+if "quiz_index" not in state:
+    state.quiz_index = 0
+    state.quiz_score = 0
+    state.quiz_submitted = False
+    state.quiz_attempt = 0
 
 
-# ---------- 3. Sidebar (optional) ----------
+def check_answer():
+    index = state.quiz_index
+    choice = state[f"choice_{state.quiz_attempt}_{index}"]
+    if choice is None or state.quiz_submitted:
+        return
+
+    if choice == QUESTIONS[index]["answer"]:
+        state.quiz_score += 1
+    state.quiz_submitted = True
+
+
+def next_question():
+    state.quiz_index += 1
+    state.quiz_submitted = False
+
+
+def restart_quiz():
+    state.quiz_index = 0
+    state.quiz_score = 0
+    state.quiz_submitted = False
+    state.quiz_attempt += 1
+
+
 with st.sidebar:
-    st.header("About")
-    st.write("TODO: one line about your app, and your name")
+    st.header("Visvabala")
+    st.write("A quick multiple-choice quiz. Pick an answer, then check it.")
 
+st.title("🚀 quizzy")
+st.caption("Answer four questions and see how many you get right.")
 
-# ---------- 4. Title ----------
-st.title("🚀 My Project")
-st.caption("TODO: say in one sentence what your app does")
+total = len(QUESTIONS)
+index = state.quiz_index
 
-
-# ---------- 5. Inputs ----------
-# TODO: replace with your inputs (text_input, number_input, selectbox, slider...)
-text = st.text_input("Type something")
-
-
-# ---------- 6. Action + logic ----------
-# TODO: replace with what should happen when the user clicks
-if st.button("Add"):
-    if text:
-        st.session_state.entries.append(text)
-        st.success(f"Added: {text}")
-    else:
-        st.warning("Please type something first.")
-
-
-# ---------- 7. Output ----------
-# TODO: show your results: st.write, st.metric, st.table, st.bar_chart...
-st.subheader("Your items")
-if st.session_state.entries:
-    for number, item in enumerate(st.session_state.entries, start=1):
-        st.write(f"{number}. {item}")
+if index == total:
+    st.subheader("Quizzy tasks")
+    st.metric("Final score", f"{state.quiz_score} / {total}")
+    st.button("Play again", on_click=restart_quiz)
 else:
-    st.info("Nothing yet. Add something above!")
+    st.progress(index / total, text=f"Question {index + 1} of {total}")
+    question = QUESTIONS[index]
+    st.subheader(question["prompt"])
+
+    choice = st.radio(
+        "Choose one answer:",
+        question["choices"],
+        index=None,
+        key=f"choice_{state.quiz_attempt}_{index}",
+        disabled=state.quiz_submitted,
+    )
+
+    if not state.quiz_submitted:
+        st.button("Check answer", on_click=check_answer, disabled=choice is None)
+    else:
+        if choice == question["answer"]:
+            st.success("Correct!")
+        else:
+            st.error(f"Not quite. The correct answer is {question['answer']}.")
+
+        label = "See results" if index == total - 1 else "Next question"
+        st.button(label, on_click=next_question)
